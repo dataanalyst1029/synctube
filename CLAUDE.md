@@ -18,9 +18,15 @@ same YouTube video in sync, with chat, a queue, and autoplay.
 
 ## Stack
 
-**One file.** `index.html` holds all markup, CSS and JS. No build step, no bundler, no
-framework, no package.json, no backend. Keep it that way — a single static file is what
-makes GitHub Pages hosting work with zero setup.
+**One file, plus the PWA shell.** `index.html` holds all markup, CSS and JS. No build
+step, no bundler, no framework, no package.json, no backend. Keep it that way.
+
+The only other files are the ones a PWA cannot inline — `manifest.webmanifest`, `sw.js`
+(a service worker must be its own same-origin script) and `icons/`. Do not grow this set;
+anything new still belongs inside `index.html`.
+
+All paths in the manifest, the registration and the icon links are **relative** (`./`),
+because Pages serves the app from `/synctube/`, not from a domain root.
 
 External dependencies, loaded from CDN at runtime:
 
@@ -73,6 +79,17 @@ automatic transfer.
   mirrors' related endpoints were probed and are unusable.
 - The error overlay stays up for videos whose owner disabled embedding; auto-skip only
   fires when there is somewhere to skip to.
+- `sw.js` exists for installability, **not** for offline use — the app needs the broker
+  and YouTube anyway. It fetches the document network-first so a `git push` still reaches
+  every device on the next load. Never make it cache-first for the document.
+- The service worker is registered immediately, not on `window.load`: `load` waits for
+  the YouTube API script, which can be slow or blocked.
+- **One device cannot drive two Bluetooth headsets from this app, ever.** Output routing
+  is an OS capability (Android Audio Share / Auracast, Samsung Dual Audio, macOS
+  Multi-Output Device), and no browser or app API exposes a second audio sink. The page
+  additionally cannot touch its audio at all, since it lives in a cross-origin YouTube
+  iframe — `setSinkId` is useless here. The answer to "two listeners" is two devices in
+  one room, which is the whole point of the app.
 
 ---
 

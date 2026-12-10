@@ -5,6 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SyncTube — Watch &amp; Listen Together</title>
 <meta name="description" content="Watch YouTube videos and listen to music together, in sync, with friends. No account, no server.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b0d10">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SyncTube">
 <style>
   :root{
     --bg:#0b0d10; --panel:#14171c; --panel2:#1b1f26; --line:#262c35;
@@ -238,6 +248,7 @@
   <span class="role" id="hostState" hidden style="background:#2b2418;color:var(--warn);border-color:#4a3c1f">host offline — holding</span>
   <button class="btn sm ghost" id="claimHost" hidden>Take over as host</button>
   <button class="btn sm ghost" id="resyncBtn" hidden>Re-sync</button>
+  <button class="btn sm ghost" id="installBtn" hidden title="Install SyncTube as an app">Install app</button>
   <div class="status" id="status"><span class="led"></span><span id="statusTxt">offline</span></div>
 </header>
 
@@ -1654,6 +1665,42 @@ $('nameIn').value = me;
   // (no saved name) get the modal.
   const saved = (localStorage.getItem('st.name') || '').trim();
   if (saved){ me = saved.slice(0,24); start(h, resume); }
+})();
+
+/* ---------- installable app ----------
+   Registering a service worker is what makes the browser offer "Install".
+   sw.js fetches the page network-first, so a deploy still reaches everyone
+   on the next load — it is not an offline cache. */
+(function(){
+  // Registered straight away, not on window 'load': the YouTube API script can be
+  // slow or blocked, and 'load' waits for it — which would leave the app
+  // permanently un-installable on exactly the networks that need it most.
+  if ('serviceWorker' in navigator && location.protocol !== 'file:'){
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+
+  const btn = $('installBtn');
+  if (!btn) return;
+  let prompter = null;
+
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();            // we place the button ourselves
+    prompter = e;
+    btn.hidden = false;
+  });
+
+  btn.onclick = async () => {
+    if (!prompter) return;
+    btn.hidden = true;
+    prompter.prompt();
+    try { await prompter.userChoice; } catch (_) {}
+    prompter = null;
+  };
+
+  window.addEventListener('appinstalled', () => {
+    prompter = null; btn.hidden = true;
+    try { sysMsg("SyncTube is installed — open it from your home screen."); } catch (_) {}
+  });
 })();
 </script>
 </body>

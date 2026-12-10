@@ -92,6 +92,40 @@ python -m http.server 8787
 
 Then visit `http://127.0.0.1:8787/`.
 
+## Installing it as an app
+
+SyncTube is a PWA, so it installs to a home screen or desktop and opens without
+browser chrome.
+
+- **Android / Chrome / Edge:** an **Install app** button appears in the header.
+  (Browser menu → *Install app* / *Add to Home screen* works too.)
+- **iPhone / iPad:** Safari → Share → **Add to Home Screen**. iOS gives no install
+  button to the page, so the header button never appears there.
+- **Desktop Chrome / Edge:** the install icon in the address bar, or the header button.
+
+Installing changes nothing about how it works — it is the same page, still fetched
+network-first, so a new version still arrives on the next launch.
+
+### It does not give you two Bluetooth headsets
+
+Installing it does **not** let one phone drive two Bluetooth headsets. No app can do
+that on its own: choosing audio outputs belongs to the operating system, and no
+browser or app API exposes a second Bluetooth sink. In a browser it is doubly
+impossible, because the audio lives inside a cross-origin YouTube iframe that the
+page cannot touch at all.
+
+Two ways to get two pairs of ears on one stream:
+
+1. **Two devices, one room** — what SyncTube is for. Each person uses their own
+   phone and their own headset, and the clock-sync keeps them together. Each headset
+   gets a full-bandwidth link, and drift is corrected continuously.
+2. **One device, two headsets — an OS feature, no app involvement.** Android 16
+   QPR1+ "Audio Share" (Pixel 8+, recent Galaxy/Xiaomi) broadcasts via Auracast to
+   two LE Audio headphones; Samsung's older *Dual Audio* and macOS's *Multi-Output
+   Device* do something similar. Turn it on in the system settings and it applies to
+   whatever is playing — including SyncTube in a browser. Note that outputs mixed
+   this way are not drift-corrected, so two different headsets can slowly separate.
+
 ## Limitations
 
 - The **host's tab must stay open** — it is the source of truth. If it closes,
